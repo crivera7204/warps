@@ -215,8 +215,12 @@ jobs:
         id: upload
         if: ${{ github.event.inputs.use_croc != 'true' }}
         run: |
-          curl -L -o litterbox-uploader https://github.com/teflocarbon/litterbox-rust-upload/releases/download/release/litterbox-rust-upload-macOS-arm64
-          chmod +x litterbox-uploader
-          UPLOAD_URL=$(./litterbox-uploader signed.ipa | grep "Upload successful:" | cut -d' ' -f3)
+          RESPONSE=$(curl -sS -w '\n%{http_code}' -F reqtype=fileupload -F time=1h -F "fileToUpload=@signed.ipa" https://litterbox.catbox.moe/resources/internals/api.php)
+          STATUS=$(echo "$RESPONSE" | tail -n 1)
+          UPLOAD_URL=$(echo "$RESPONSE" | sed '$d')
+          if [ "$STATUS" != "200" ] || [[ "$UPLOAD_URL" != https://* ]]; then
+            echo "Upload failed with HTTP $STATUS: $UPLOAD_URL"
+            exit 1
+          fi
           echo "url=$UPLOAD_URL" >> $GITHUB_OUTPUT
           echo "Final URL: $UPLOAD_URL"
