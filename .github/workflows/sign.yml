@@ -54,6 +54,16 @@ jobs:
           path: "warpsign"
           ref: "main"
 
+      - name: Patch WarpSign null lists
+        run: |
+          python3 - <<'PY'
+          import re, pathlib
+          p = pathlib.Path("warpsign/warpsign/src/ipa/entitlements_processor.py")
+          s, n = re.subn(r'\.get\(\s*"(\w+)",\s*\[\]\s*\)', r'.get("\1") or []', p.read_text())
+          p.write_text(s)
+          print("patched", n, "lookups")
+          PY
+
       - name: Setup directories
         run: |
           WARPSIGN_CERT_DIR="${{ runner.temp }}/warpsign-certs"
@@ -128,7 +138,7 @@ jobs:
 
       - name: Download IPA with aria2
         if: ${{ github.event.inputs.use_croc != 'true' }}
-        run: aria2c -x 16 -s 16 -o app.ipa "$IPA_URL"
+        run: curl -fL --retry 3 -o app.ipa "$IPA_URL"
 
       - name: Setup Python
         run: |
